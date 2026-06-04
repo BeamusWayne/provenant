@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { approve, clarify, getDemoBill, getReceipt, startAudit, streamAudit } from "./api";
+import type { StartRequest } from "./api";
 import { ApprovalGate } from "./components/ApprovalGate";
 import { BillPane } from "./components/BillPane";
 import { ClarifyModal } from "./components/ClarifyModal";
@@ -27,7 +28,7 @@ export function App() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const disposer = useRef<(() => void) | null>(null);
   const retries = useRef(0);
-  const seen = useRef(0); // timeline events received so far (for reconnect cursor)
+  const seen = useRef(0); // timeline events received so far (reconnect cursor)
 
   useEffect(() => {
     getDemoBill()
@@ -53,9 +54,6 @@ export function App() {
         setStreaming(false);
       },
       onError: () => {
-        // A transient drop: reconnect from where we left off a couple of times
-        // before surfacing a localized error. The run is durable, so replaying
-        // from `seen` only animates the newly appended events.
         if (retries.current < 2) {
           retries.current += 1;
           window.setTimeout(() => openStream(tid, seen.current), 600);
@@ -68,21 +66,44 @@ export function App() {
     });
   }, []);
 
-  const start = useCallback(async () => {
-    setErrorKey(null);
-    setView(null);
-    setTimeline([]);
-    seen.current = 0;
-    retries.current = 0;
-    try {
-      const res = await startAudit({ use_demo: true });
-      setThreadId(res.thread_id);
-      openStream(res.thread_id, 0);
-    } catch (e) {
-      console.error(e);
-      setErrorKey("err_start");
-    }
-  }, [openStream]);
+  // Start an audit from any source (the demo bill, or an uploaded bill).
+  const begin = useCallback(
+    async (body: StartRequest, errKey: string) => {
+      setErrorKey(null);
+      setView(null);
+      setTimeline([]);
+      seen.current = 0;
+      retries.current = 0;
+      try {
+        const res = await startAudit(body);
+        setThreadId(res.thread_id);
+        openStream(res.thread_id, 0);
+      } catch (e) {
+        console.error(e);
+        setErrorKey(errKey);
+      }
+    },
+    [openStream],
+  );
+
+  const startDemo = useCallback(() => begin({ use_demo: true }, "err_start"), [begin]);
+
+  const onUpload = useCallback(
+    async (file: File) => {
+      try {
+        const upload = JSON.parse(await file.text()) as Record<string, unknown>;
+        if (!Array.isArray(upload.lines) || upload.lines.length === 0) {
+          setErrorKey("err_upload");
+          return;
+        }
+        await begin({ upload }, "err_upload");
+      } catch (e) {
+        console.error(e);
+        setErrorKey("err_upload");
+      }
+    },
+    [begin],
+  );
 
   const onClarify = useCallback(
     async (value: string) => {
@@ -153,7 +174,7 @@ export function App() {
       {errorKey && <div className="error-bar">⚠ {t(errorKey)}</div>}
 
       {!threadId ? (
-        <Landing demo={demo} onStart={start} />
+        <Landing demo={demo} onStart={startDemo} onUpload={onUpload} />
       ) : (
         <main className="cockpit">
           <BillPane
@@ -190,15 +211,40 @@ export function App() {
         <ClarifyModal request={pending.clarify} onSubmit={onClarify} busy={busy} />
       )}
       {pending?.kind === "approval" && (
-        <ApprovalGate letter={view?.letter ?? null} onDecision={onApprove} busy={busy} />
+        <ApprovalGate
+          letter={view?.letter ?? null}
+          findings={view?.findings ?? []}
+          onDecision={onApprove}
+          busy={busy}
+        />
       )}
     </div>
   );
 }
 
-function Landing({ demo, onStart }: { demo: DemoBill | null; onStart: () => void }) {
+function Landing({
+  demo,
+  onStart,
+  onUpload,
+}: {
+  demo: DemoBill | null;
+  onStart: () => void;
+  onUpload: (file: File) => void;
+}) {
   const { t } = useI18n();
   const lineCount = (demo?.upload.lines as unknown[] | undefined)?.length ?? 0;
+
+  const downloadTemplate = () => {
+    if (!demo) return;
+    const blob = new Blob([JSON.stringify(demo.upload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "provenant-demo-bill.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <main className="landing">
       <h1>{t("landing_title")}</h1>
@@ -208,10 +254,35 @@ function Landing({ demo, onStart }: { demo: DemoBill | null; onStart: () => void
         <li>⚑ {t("beat_overcharge")}</li>
         <li>✓ {t("beat_approval")}</li>
       </ul>
-      <button type="button" className="cta" onClick={onStart} disabled={!demo}>
-        {demo ? t("cta") : t("cta_loading")}
-      </button>
-      {demo && <div className="landing-meta">{t("landing_meta", { n: lineCount })}</div>}
+
+      <div className="landing-actions">
+        <button type="button" className="cta" onClick={onStart} disabled={!demo}>
+          {demo ? t("cta") : t("cta_loading")}
+        </button>
+        <span className="landing-or">{t("cta_or")}</span>
+        <label className="upload-btn">
+          {t("cta_upload")}
+          <input
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onUpload(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </div>
+
+      {demo && (
+        <div className="landing-meta">
+          {t("landing_meta", { n: lineCount })} ·{" "}
+          <button type="button" className="link-btn" onClick={downloadTemplate}>
+            {t("template_download")}
+          </button>
+        </div>
+      )}
     </main>
   );
 }

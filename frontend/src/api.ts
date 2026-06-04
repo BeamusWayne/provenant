@@ -20,9 +20,13 @@ export interface StartResponse {
   status: string;
 }
 
-export async function startAudit(
-  body: { use_demo?: boolean; upload?: Record<string, unknown>; provider_name?: string },
-): Promise<StartResponse> {
+export interface StartRequest {
+  use_demo?: boolean;
+  upload?: Record<string, unknown>;
+  provider_name?: string;
+}
+
+export async function startAudit(body: StartRequest): Promise<StartResponse> {
   return json(
     await fetch("/api/audits/start", {
       method: "POST",

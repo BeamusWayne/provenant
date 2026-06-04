@@ -5,7 +5,7 @@
 // left as-is: you do not translate the bill itself.
 
 import type { Lang } from "./i18n";
-import type { ClarifyRequest, Finding, TimelineEvent } from "../types";
+import type { ClarifyRequest, Finding, Letter, TimelineEvent } from "../types";
 
 type Pair = { en: string; zh: string };
 
@@ -37,6 +37,9 @@ export const UI: Record<string, Pair> = {
   beat_approval: { en: "Nothing is sent without your approval", zh: "未经你批准，不会发送任何东西" },
   cta: { en: "Audit the demo bill →", zh: "审计演示账单 →" },
   cta_loading: { en: "Loading…", zh: "加载中…" },
+  cta_upload: { en: "Upload your bill (.json)", zh: "上传你的账单（.json）" },
+  cta_or: { en: "or", zh: "或" },
+  template_download: { en: "Download the demo as a template", zh: "下载演示账单作为模板" },
   landing_meta: { en: "synthetic bill · {n} lines · PII-free", zh: "合成账单 · {n} 行 · 无隐私数据" },
 
   // cost meter
@@ -122,7 +125,11 @@ export const UI: Record<string, Pair> = {
     en: "Provenant never sends on your behalf — approval exports the letter for you to send.",
     zh: "Provenant 绝不替你发送 —— 批准只是把信导出，供你自己发送。",
   },
-  letter_note: { en: "The letter is kept in the bill’s language.", zh: "信件保留账单原文语言。" },
+  letter_subject_prefix: { en: "Billing dispute — statement", zh: "账单争议 · 结算单" },
+  letter_note: {
+    en: "Shown in your language; adjust to the recipient’s language before sending.",
+    zh: "按你的界面语言显示；发送前可按收件方语言调整。",
+  },
 
   // accessibility
   a11y_lang: { en: "Language", zh: "语言" },
@@ -133,6 +140,7 @@ export const UI: Record<string, Pair> = {
   err_action: { en: "That action failed. Please try again.", zh: "操作失败，请重试。" },
   err_receipt: { en: "Couldn’t load that receipt.", zh: "无法加载该收据。" },
   err_stream: { en: "Live updates were interrupted.", zh: "实时更新中断了。" },
+  err_upload: { en: "That file isn’t a valid bill JSON (needs a non-empty 'lines' array).", zh: "该文件不是有效的账单 JSON（需要非空的 'lines' 数组）。" },
 };
 
 export function t(lang: Lang, key: string, params?: Record<string, string | number>): string {
@@ -222,6 +230,51 @@ export function fmtFinding(f: Finding, lang: Lang): { title: string; explanation
     default:
       return { title: fmtType(f.type, lang), explanation: "" };
   }
+}
+
+export function fmtLetter(letter: Letter, findings: Finding[], lang: Lang): string {
+  const zh = lang === "zh";
+  const included = findings.filter((f) => letter.included_finding_ids.includes(f.finding_id));
+  const out: string[] = [];
+  if (zh) {
+    out.push("致 账单部门：", "");
+    out.push("我正式对随附账单中的若干收费提出争议。逐项核对发现以下具体差异，每一项均附上其对应金额：", "");
+    if (included.length) out.push("逐项差异：");
+  } else {
+    out.push("To the billing department,", "");
+    out.push("I am writing to formally dispute several charges on the enclosed statement. An itemized review identified the specific discrepancies below, each with the exact figure it concerns:", "");
+    if (included.length) out.push("Itemized discrepancies:");
+  }
+  for (const f of included) {
+    if (f.delta?.status !== "verified") continue;
+    const { title } = fmtFinding(f, lang);
+    const cite = f.citation ? (zh ? `（依据 ${f.citation.title}）` : ` (per ${f.citation.title})`) : "";
+    out.push(
+      zh
+        ? `  • ${title}：多收 ${f.delta.display}${cite}  [收据 ${f.delta.receipt_id}]`
+        : `  • ${title}: overcharge of ${f.delta.display}${cite}. [receipt ${f.delta.receipt_id}]`,
+    );
+  }
+  out.push("");
+  if (letter.disputed_total_display) {
+    out.push(
+      zh
+        ? `争议总额：${letter.disputed_total_display}。`
+        : `Total amount disputed: ${letter.disputed_total_display}.`,
+      "",
+    );
+  }
+  if (zh) {
+    out.push("请复核以上逐项差异并出具更正后的账单。如需任何进一步材料，我乐意提供。", "", "此致", "[你的姓名]");
+  } else {
+    out.push(
+      "Please review the itemized discrepancies above and issue a corrected statement. I am happy to provide any further documentation needed.",
+      "",
+      "Sincerely,",
+      "[Your name]",
+    );
+  }
+  return out.join("\n");
 }
 
 export function fmtClarify(c: ClarifyRequest, lang: Lang): string {

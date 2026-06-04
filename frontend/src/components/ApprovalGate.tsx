@@ -1,18 +1,25 @@
+import { fmtLetter } from "../i18n/dict";
 import { useI18n } from "../i18n/i18n";
-import type { Letter } from "../types";
+import type { Finding, Letter } from "../types";
 
 // The approval gate: nothing leaves without the user's sign-off. Provenant never
-// transmits on the user's behalf — approval exports the letter.
+// transmits on the user's behalf — approval exports the letter. The letter is
+// rendered in the current UI language from the receipt-backed findings.
 export function ApprovalGate({
   letter,
+  findings,
   onDecision,
   busy,
 }: {
   letter: Letter | null;
+  findings: Finding[];
   onDecision: (approved: boolean) => void;
   busy: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const subject = letter
+    ? letter.subject.replace("Billing dispute — statement", t("letter_subject_prefix"))
+    : "";
   return (
     <div className="modal-backdrop">
       <div className="modal approval" role="dialog" aria-modal="true" aria-labelledby="approval-title">
@@ -20,8 +27,8 @@ export function ApprovalGate({
         {letter ? (
           <>
             <div className="letter">
-              <div className="letter-subject">{letter.subject}</div>
-              <pre className="letter-body">{letter.body}</pre>
+              <div className="letter-subject">{subject}</div>
+              <pre className="letter-body">{fmtLetter(letter, findings, lang)}</pre>
             </div>
             <div className="muted small">{t("letter_note")}</div>
             {letter.excluded_finding_ids.length > 0 && (
