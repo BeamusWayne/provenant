@@ -18,7 +18,7 @@ verify”**, never as fact. It refuses to bluff, and it shows its work.
 [![BillAudit-Bench](https://img.shields.io/badge/BillAudit--Bench-100%25-2ee6a6.svg)](docs/RESULTS.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
-[English](#what-it-does) · [中文说明](#中文说明) · [Architecture](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) · [ADRs](docs/adr)
+[English](#what-it-does) · [中文说明](#中文说明) · [**Tutorials 教程**](docs/tutorials) · [Architecture](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) · [ADRs](docs/adr)
 
 </div>
 
@@ -84,6 +84,10 @@ The defining property is **structural honesty**:
    reads `$0.0017 / $0.50`.
 
 Run it headless: `make demo` (or `uv run provenant demo`).
+
+> **New here?** The bilingual [**tutorial series**](docs/tutorials) walks you from
+> "what is this" → run it → how it works → the API/MCP → adding your own rule pack.
+> 中英双语[**教程系列**](docs/tutorials)：由浅入深，新手到程序员。
 
 ## Quickstart
 
