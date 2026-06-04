@@ -1,0 +1,137 @@
+[project]
+name = "provenant"
+version = "0.1.0"
+description = "The glass-box agent that audits any itemized bill and proves every number with a cryptographic receipt."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Beamus Wayne" }]
+keywords = [
+    "ai-agent",
+    "agentic",
+    "llm",
+    "proof-carrying",
+    "verifiable",
+    "rag",
+    "guardrails",
+    "observability",
+    "fastapi",
+    "mcp",
+]
+
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sse-starlette>=2.1",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "rank-bm25>=0.2.2",
+    "numpy>=1.26",
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+    "structlog>=24.1",
+    "orjson>=3.10",
+]
+
+[project.optional-dependencies]
+# Model-agnostic gateway. Kept optional so the core + test suite run fully
+# offline against the deterministic replay provider (no API key required).
+llm = ["litellm>=1.40"]
+# Industry-standard durable orchestration. Provenant ships a native durable
+# graph by default (see ADR-0001); this extra wires the same nodes into a
+# LangGraph StateGraph for teams standardised on it.
+langgraph = ["langgraph>=0.2", "langgraph-checkpoint-sqlite>=2.0"]
+qdrant = ["qdrant-client>=1.9"]
+guardrails = ["presidio-analyzer>=2.2", "presidio-anonymizer>=2.2"]
+obs = ["langfuse>=2.0", "opentelemetry-exporter-otlp>=1.25"]
+evals = ["deepeval>=1.0", "ragas>=0.1"]
+mcp = ["mcp>=1.0"]
+postgres = ["psycopg[binary]>=3.1", "sqlalchemy>=2.0"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "mypy>=1.10",
+    "ruff>=0.5",
+    "hypothesis>=6.100",
+]
+
+[project.scripts]
+provenant = "provenant.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/provenant"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", # pycodestyle / pyflakes
+    "I",           # isort
+    "N",           # pep8-naming
+    "UP",          # pyupgrade
+    "B",           # bugbear
+    "C4",          # comprehensions
+    "SIM",         # simplify
+    "TCH",         # type-checking imports
+    "RUF",         # ruff-specific
+    "PTH",         # use pathlib
+]
+ignore = ["B008"]  # FastAPI uses function calls in argument defaults (Depends)
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "TC001", "TC002", "TC003"]
+"evals/**" = ["TC001", "TC002", "TC003"]
+# `D` is a deliberate money-constructor idiom (cf. py-moneyed), not a poorly named function.
+"src/provenant/core/money.py" = ["N802"]
+
+[tool.ruff.lint.flake8-type-checking]
+# pydantic resolves field annotations at runtime to build validators, so imports
+# used in model fields must NOT be hoisted into `if TYPE_CHECKING`. Teach ruff this.
+runtime-evaluated-base-classes = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+warn_redundant_casts = true
+disallow_any_generics = true
+no_implicit_reexport = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["provenant"]
+
+[[tool.mypy.overrides]]
+module = ["rank_bm25.*", "litellm.*", "langfuse.*", "presidio_analyzer.*", "presidio_anonymizer.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests", "evals"]
+addopts = "-q --strict-markers"
+markers = [
+    "integration: cross-module integration tests",
+    "e2e: end-to-end pipeline tests",
+    "eval: BillAudit-Bench evaluation gate",
+]
+
+[tool.coverage.run]
+source = ["src/provenant"]
+branch = true
+omit = ["src/provenant/mcp/*", "src/provenant/cli.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
