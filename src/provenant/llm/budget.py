@@ -38,15 +38,24 @@ class SessionBudget:
     def remaining_tokens(self) -> int:
         return max(0, self.max_tokens - self.spent_tokens)
 
-    def check(self) -> None:
-        """Refuse to start a call when the budget is already exhausted."""
-        if self.spent_usd >= self.max_cost_usd:
+    def check(self, *, estimated_cost: Decimal = Decimal("0"), estimated_tokens: int = 0) -> None:
+        """Refuse to start a call that is unaffordable.
+
+        Forward-looking: a call is rejected if the budget is already exhausted OR if
+        admitting the pending call's *worst-case* spend would exceed the ceiling, so
+        the ceiling is a hard per-call bound rather than a retroactive one.
+        """
+        projected_cost = self.spent_usd + estimated_cost
+        if self.spent_usd >= self.max_cost_usd or projected_cost > self.max_cost_usd:
             raise BudgetExceededError(
-                f"session cost budget reached: spent ${self.spent_usd} of ${self.max_cost_usd}"
+                f"session cost budget would be exceeded: spent ${self.spent_usd} + "
+                f"est ${estimated_cost} of ${self.max_cost_usd}"
             )
-        if self.spent_tokens >= self.max_tokens:
+        projected_tokens = self.spent_tokens + estimated_tokens
+        if self.spent_tokens >= self.max_tokens or projected_tokens > self.max_tokens:
             raise BudgetExceededError(
-                f"session token budget reached: {self.spent_tokens} of {self.max_tokens}"
+                f"session token budget would be exceeded: {self.spent_tokens} + "
+                f"est {estimated_tokens} of {self.max_tokens}"
             )
 
     def charge(self, tokens: int, cost_usd: Decimal) -> None:

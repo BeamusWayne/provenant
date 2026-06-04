@@ -191,7 +191,8 @@ class DuplicateChargeCheck:
         for li in ctx.casefile.line_items:
             if li.amount.value is None:
                 continue
-            key = (li.description.strip().lower(), li.code, str(li.amount.value))
+            # Normalize so 100 and 100.00 (equal value, different formatting) group together.
+            key = (li.description.strip().lower(), li.code, str(li.amount.value.normalize()))
             groups.setdefault(key, []).append(li)
 
         findings: list[Finding] = []

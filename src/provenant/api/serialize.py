@@ -56,6 +56,7 @@ class FindingView(BaseModel):
     explanation: str
     line_ids: list[str]
     claimed_value: str | None
+    claimed_span_id: str | None
     correct: FigureView | None
     delta: FigureView | None
     citation: CitationView | None
@@ -256,6 +257,7 @@ def build_audit_view(state: AuditState, signer: ReceiptSigner) -> AuditView:
                         if presented.claimed_value is not None
                         else None
                     ),
+                    claimed_span_id=presented.claimed_span_id,
                     correct=_figure_view(presented.correct),
                     delta=_figure_view(presented.delta),
                     citation=(

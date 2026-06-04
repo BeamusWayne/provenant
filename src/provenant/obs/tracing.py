@@ -23,6 +23,7 @@ from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 
 from provenant.config import Settings
+from provenant.guardrails import scrub_pii
 from provenant.llm.base import Completion, Message
 from provenant.llm.budget import SessionBudget
 from provenant.verify.verifier import VerificationReport
@@ -86,7 +87,8 @@ def build_on_call(settings: Settings):  # type: ignore[no-untyped-def]
             span.set_attribute("provenant.cost_usd", float(completion.usage.cost_usd))
             span.set_attribute("provenant.budget.remaining_usd", float(budget.remaining_usd))
             if capture:
-                span.set_attribute("gen_ai.completion", completion.text)
+                # Even with content capture on, redact PII before it lands in a span.
+                span.set_attribute("gen_ai.completion", scrub_pii(completion.text)[0])
         finally:
             span.end()
         _log.info(
@@ -111,12 +113,11 @@ def score_faithfulness(verification: VerificationReport) -> float:
     return (total - len(verification.quarantined)) / total
 
 
-def record_faithfulness(score: float, settings: Settings) -> bool:
-    """Emit the score; return True if it tripped the regression alert."""
-    setup_tracing(settings)
+def record_faithfulness(score: float, *, threshold: float) -> bool:
+    """Emit the numeric-faithfulness score as an OTel span; return True if it tripped
+    the regression alert (score below ``threshold``)."""
     tracer = trace.get_tracer("provenant.eval")
     span = tracer.start_span("numeric_faithfulness")
-    threshold = settings.obs.faithfulness_alert_threshold
     alert = score < threshold
     try:
         span.set_attribute("provenant.faithfulness", score)

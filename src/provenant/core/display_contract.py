@@ -96,12 +96,16 @@ def present_claim(
     *,
     unit: str = "USD",
 ) -> PresentedFigure:
-    """Present a number the agent *claims*, only if a receipt backs that exact value.
+    """Present a number the caller *claims*, only if a receipt backs that exact value.
 
-    This is the adversarial path used by the Verifier: the agent asserts a value
-    and points at a receipt; we render it verified only if the receipt exists,
-    verifies, and its output matches the claim. Any mismatch is quarantined — this
-    is precisely the "number the LLM wanted to assert without backing" case.
+    The strict, adversarial path: a value is asserted and points at a receipt; we
+    render it verified only if the receipt exists, verifies, and its output matches
+    the claim. Any mismatch is quarantined — precisely the "number someone wanted to
+    assert without backing" case. Findings in this codebase carry receipt ids (not
+    independent claims), so the Verifier resolves them via :func:`present`; this
+    primitive is exercised by the test suite to prove the property and is the
+    conceptual basis of the dispatch letter's receipt-backed-figure guard
+    (:func:`provenant.guardrails.action_validation.stray_figures`).
     """
     claim = D(claimed_value)
     if receipt_id is None:

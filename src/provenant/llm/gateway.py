@@ -43,7 +43,11 @@ class LLMGateway(LLMClient):
         max_tokens: int = 1024,
         temperature: float = 0.0,
     ) -> Completion:
-        self.budget.check()  # raises BudgetExceededError if already exhausted
+        # Forward-looking budget check: estimate this call's worst-case spend
+        # (prompt tokens + the full max_tokens of output) and refuse if unaffordable.
+        prompt_est = sum(len(m.content) for m in messages) // 4
+        worst_cost = estimate_cost(self.model, prompt_est, max_tokens)
+        self.budget.check(estimated_cost=worst_cost, estimated_tokens=prompt_est + max_tokens)
         try:
             raw = self.provider.generate(
                 messages, max_tokens=max_tokens, temperature=temperature

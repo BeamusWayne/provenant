@@ -27,6 +27,7 @@ from provenant.guardrails import pre_llm_scan, validate_dispatch
 from provenant.llm.base import LLMClient
 from provenant.llm.budget import SessionBudget
 from provenant.llm.ops import clarify_question, draft_dispute_letter
+from provenant.obs.tracing import record_faithfulness, score_faithfulness
 from provenant.rules.base import RulePack
 from provenant.rules.runner import run_audit
 from provenant.verify.verifier import verify_report
@@ -44,6 +45,7 @@ class AuditDeps:
     budget: SessionBudget
     tolerance: Decimal
     clarify_threshold: float = 1.0
+    faithfulness_threshold: float = 0.98
 
 
 def _resolve_cell(cell: Cell, clarifications: dict[str, str]) -> Cell:
@@ -103,6 +105,7 @@ def node_guardrail_and_extract(state: AuditState, deps: AuditDeps) -> AuditState
     deps.ledger.append(
         "guardrail.scan",
         {"injection_blocked": scan.injection.blocked, "pii_action": scan.pii.action},
+        idempotency_key=f"{state.thread_id}:guardrail",  # scan once even across clarify re-entry
     )
     state = state.model_copy(update={"guardrail_events": guardrail_events})
     if scan.injection.blocked:
@@ -184,12 +187,18 @@ def node_verify(state: AuditState, deps: AuditDeps) -> AuditState:
     assert state.findings is not None
     book = state.rebuild_book(deps.engine.signer)
     verification = verify_report(state.findings, book)
+    # Close the observe -> eval loop: score numeric faithfulness and fire the
+    # regression alert (OTel span + log) when it dips below the threshold.
+    score = score_faithfulness(verification)
+    alert = record_faithfulness(score, threshold=deps.faithfulness_threshold)
     deps.ledger.append(
         "verify",
         {
             "book_intact": verification.book_intact,
             "supported": len(verification.supported),
             "quarantined": len(verification.quarantined),
+            "faithfulness": round(score, 4),
+            "faithfulness_alert": alert,
         },
     )
     state = state.model_copy(update={"verification": verification})
@@ -202,6 +211,8 @@ def node_verify(state: AuditState, deps: AuditDeps) -> AuditState:
         supported=len(verification.supported),
         needs_human=len(verification.needs_human),
         quarantined=len(verification.quarantined),
+        faithfulness=round(score, 4),
+        faithfulness_alert=alert,
     )
 
 
@@ -218,7 +229,7 @@ def node_draft(state: AuditState, deps: AuditDeps) -> AuditState:
             "status": AuditStatus.AWAITING_APPROVAL,
             "pending": PendingInterrupt(
                 kind=InterruptKind.APPROVAL,
-                message="Approve sending this dispute letter on your behalf?",
+                message="Approve exporting this dispute letter for you to send?",
             ),
         }
     )
@@ -228,13 +239,27 @@ def node_draft(state: AuditState, deps: AuditDeps) -> AuditState:
 def node_finalize(state: AuditState, deps: AuditDeps) -> AuditState:
     assert state.letter is not None
     if not state.approved:
-        deps.ledger.append("dispatch.declined", {"case": state.case_id})
+        deps.ledger.append("dispatch.declined", {"case": state.case_id, "reason": "user declined"})
         return state.model_copy(
             update={"status": AuditStatus.DISPUTE_DECLINED, "pending": None}
-        ).with_event("finalize", "declined", "You declined to send. Nothing was dispatched.")
-    verdict = validate_dispatch(state.letter, approved=True)
-    if verdict.blocked:
-        return state.model_copy(update={"status": AuditStatus.FAILED, "error": "dispatch blocked"})
+        ).with_event("finalize", "declined", "You declined to export. Nothing was dispatched.")
+
+    # The guardrail is the authority — driven by the real approval + channel, and it
+    # gates dispatch even on a 'flag' (e.g. a letter with no proven receipts), which
+    # the old `if verdict.blocked` branch silently let through.
+    verdict = validate_dispatch(state.letter, approved=state.approved, mode="export")
+    if not verdict.passed:
+        reason = verdict.hits[0].detail if verdict.hits else "dispatch not permitted"
+        if verdict.blocked:
+            deps.ledger.append("dispatch.blocked", {"case": state.case_id, "reason": reason})
+            return state.model_copy(
+                update={"status": AuditStatus.FAILED, "error": reason, "pending": None}
+            ).with_event("finalize", "failed", f"Dispatch blocked — {reason}")
+        deps.ledger.append("dispatch.declined", {"case": state.case_id, "reason": reason})
+        return state.model_copy(
+            update={"status": AuditStatus.DISPUTE_DECLINED, "pending": None}
+        ).with_event("finalize", "declined", f"Nothing dispatched — {reason}")
+
     key = f"{state.thread_id}:dispatch"
     _, created = deps.ledger.append(
         "dispatch",

@@ -11,8 +11,8 @@ here. Two properties fall out:
 * **Idempotency.** An entry may carry an ``idempotency_key``. Appending a second
   entry with a key already in the ledger is a *no-op that returns the original* —
   so a side effect (e.g. "dispatch dispute letter") recorded before a crash is
-  never dispatched twice when the durable graph resumes. This is trace-vault's
-  effect-ledger guarantee, moved from offline CI into the live runtime.
+  never dispatched twice when the durable graph resumes — the idempotent
+  effect-ledger pattern (record the effect before performing it) in the live runtime.
 
 The chaining logic is pure and storage-agnostic; persistence is a small protocol
 (:class:`LedgerStore`) with an in-memory default and a JSONL file backend.

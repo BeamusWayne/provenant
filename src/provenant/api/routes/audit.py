@@ -13,6 +13,7 @@ from provenant.api.deps import get_runtime
 from provenant.api.serialize import AuditView, ReceiptView, build_audit_view, build_receipt_view
 from provenant.api.sse import stream_audit
 from provenant.extract.synthetic import demo_bill
+from provenant.guardrails import scrub_pii
 from provenant.runtime import Runtime
 
 router = APIRouter(prefix="/audits", tags=["audit"])
@@ -55,7 +56,9 @@ def start_audit(body: StartRequest, runtime: RuntimeDep) -> StartResponse:
 
     thread_id = secrets.token_hex(8)
     case_id = f"case-{secrets.token_hex(4)}"
-    provider = body.provider_name or str(upload.get("provider", "the provider"))
+    # provider_name is the one document string that reaches the model (in the
+    # letter-prose context); scrub PII out of it before it can (LLM02).
+    provider = scrub_pii(body.provider_name or str(upload.get("provider", "the provider")))[0]
     state = runtime.start(
         thread_id=thread_id, case_id=case_id, upload=upload, provider_name=provider
     )

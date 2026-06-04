@@ -84,6 +84,7 @@ class Runtime:
             ledger=self.ledger,
             budget=budget,
             tolerance=Decimal(self.settings.rules.reconciliation_tolerance_usd),
+            faithfulness_threshold=self.settings.obs.faithfulness_alert_threshold,
         )
         return AuditGraph(deps, self.checkpointer)
 

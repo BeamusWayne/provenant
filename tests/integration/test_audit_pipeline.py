@@ -61,6 +61,25 @@ def test_clean_bill_has_no_overcharge(engine: ComputeEngine) -> None:
     assert result.report.present_total(result.book) is None
 
 
+def test_duplicate_detection_normalizes_decimal_formatting(engine: ComputeEngine) -> None:
+    # 120 and 120.00 are the same charge billed twice despite different formatting.
+    upload = {
+        "doc_id": "dup",
+        "doc_type": "invoice",
+        "currency": "USD",
+        "lines": [
+            {"line_id": "1", "code": "A", "description": "Widget", "qty": "1",
+             "unit_price": "120", "amount": "120"},
+            {"line_id": "2", "code": "A", "description": "Widget", "qty": "1",
+             "unit_price": "120.00", "amount": "120.00"},
+        ],
+        "total": "240.00",
+    }
+    case = extract(upload, case_id="dup")
+    result = run_audit(case, engine, _PACKS, tolerance=_TOL)
+    assert any(f.type == "duplicate_charge" for f in result.report.findings)
+
+
 @pytest.mark.parametrize("case", bench_suite(), ids=lambda c: c.name)
 def test_bench_case_detection_and_total(case: SyntheticBill, engine: ComputeEngine) -> None:
     extracted = extract(case.upload, case_id=f"case-{case.name}")

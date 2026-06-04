@@ -59,6 +59,18 @@ def test_full_run_to_approval_and_complete() -> None:
     assert deps.ledger.verify_chain() is None
 
 
+def test_clean_bill_approve_declines_no_dispute() -> None:
+    # A clean bill yields no proven findings, so an approved letter cites nothing —
+    # the dispatch guard must decline rather than export an empty dispute.
+    deps = make_deps()
+    graph = AuditGraph(deps, MemoryCheckpointer())
+    graph.start(thread_id="tclean", case_id="cclean", upload=_bench("clean").upload)
+    final = graph.resume("tclean", approved=True)
+    assert final.status == AuditStatus.DISPUTE_DECLINED
+    assert final.dispatched is False
+    assert not any(e.event_type == "dispatch" for e in deps.ledger.entries())
+
+
 def test_decline_does_not_dispatch() -> None:
     deps = make_deps()
     graph = AuditGraph(deps, MemoryCheckpointer())
