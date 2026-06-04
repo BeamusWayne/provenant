@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/i18n";
 import type { Letter } from "../types";
 
 // The approval gate: nothing leaves without the user's sign-off. Provenant never
@@ -11,37 +12,36 @@ export function ApprovalGate({
   onDecision: (approved: boolean) => void;
   busy: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="modal-backdrop">
       <div className="modal approval">
-        <h3>Approve this dispute letter?</h3>
+        <h3>{t("approval_title")}</h3>
         {letter ? (
           <>
             <div className="letter">
               <div className="letter-subject">{letter.subject}</div>
               <pre className="letter-body">{letter.body}</pre>
             </div>
+            <div className="muted small">{t("letter_note")}</div>
             {letter.excluded_finding_ids.length > 0 && (
               <div className="excluded">
-                {letter.excluded_finding_ids.length} unverifiable finding(s) were excluded from the
-                letter — Provenant does not dispute what it cannot prove.
+                {t("approval_excluded", { n: letter.excluded_finding_ids.length })}
               </div>
             )}
           </>
         ) : (
-          <p className="muted">No letter was drafted.</p>
+          <p className="muted">{t("approval_no_letter")}</p>
         )}
         <div className="approval-actions">
           <button type="button" className="btn-decline" disabled={busy} onClick={() => onDecision(false)}>
-            Don&apos;t send
+            {t("approval_decline")}
           </button>
           <button type="button" className="btn-approve" disabled={busy} onClick={() => onDecision(true)}>
-            Approve &amp; export
+            {t("approval_approve")}
           </button>
         </div>
-        <div className="muted small">
-          Provenant never sends on your behalf — approval exports the letter for you to send.
-        </div>
+        <div className="muted small">{t("approval_note")}</div>
       </div>
     </div>
   );

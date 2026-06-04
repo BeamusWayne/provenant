@@ -199,6 +199,9 @@ def node_verify(state: AuditState, deps: AuditDeps) -> AuditState:
         f"{len(verification.supported)} supported, {len(verification.needs_human)} need review, "
         f"{len(verification.quarantined)} quarantined",
         book_intact=verification.book_intact,
+        supported=len(verification.supported),
+        needs_human=len(verification.needs_human),
+        quarantined=len(verification.quarantined),
     )
 
 

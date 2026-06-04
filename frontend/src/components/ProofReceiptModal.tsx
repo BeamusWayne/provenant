@@ -1,15 +1,17 @@
+import { useI18n } from "../i18n/i18n";
 import type { Receipt } from "../types";
 
 // The money shot: tap any figure and see the exact source spans, the
 // deterministic formula, and the signed hash proving the math was *run*.
 export function ProofReceiptModal({ receipt, onClose }: { receipt: Receipt; onClose: () => void }) {
+  const { t } = useI18n();
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal proof-card" onClick={(e) => e.stopPropagation()}>
         <header className="proof-header">
-          <h3>Proof Receipt</h3>
+          <h3>{t("proof_title")}</h3>
           <span className={receipt.verified ? "verified-badge" : "broken-badge"}>
-            {receipt.verified ? "✓ signature valid" : "✗ INVALID"}
+            {receipt.verified ? t("proof_valid") : t("proof_invalid")}
           </span>
         </header>
 
@@ -23,9 +25,9 @@ export function ProofReceiptModal({ receipt, onClose }: { receipt: Receipt; onCl
         <table className="proof-inputs">
           <thead>
             <tr>
-              <th>operand</th>
-              <th className="num">value</th>
-              <th>provenance</th>
+              <th>{t("proof_operand")}</th>
+              <th className="num">{t("proof_value")}</th>
+              <th>{t("proof_provenance")}</th>
             </tr>
           </thead>
           <tbody>
@@ -37,7 +39,7 @@ export function ProofReceiptModal({ receipt, onClose }: { receipt: Receipt; onCl
                   {i.origin === "derived"
                     ? `↳ receipt ${i.derived_from_receipt_id?.slice(0, 12)}…`
                     : i.origin === "constant"
-                      ? "constant"
+                      ? t("proof_constant")
                       : (i.source_span_id ?? "—")}
                 </td>
               </tr>
@@ -46,14 +48,14 @@ export function ProofReceiptModal({ receipt, onClose }: { receipt: Receipt; onCl
         </table>
 
         <div className="proof-sig">
-          <label>HMAC-SHA256 signature</label>
+          <label>{t("proof_sig")}</label>
           <code className="sig">{receipt.signature}</code>
         </div>
         <div className="proof-id muted">
-          receipt {receipt.receipt_id} · signed by key {receipt.key_id}
+          {t("proof_meta", { id: receipt.receipt_id, key: receipt.key_id })}
         </div>
         <button type="button" className="btn-close" onClick={onClose}>
-          Close
+          {t("close")}
         </button>
       </div>
     </div>

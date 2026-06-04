@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { fmtClarify } from "../i18n/dict";
+import { useI18n } from "../i18n/i18n";
 import type { ClarifyRequest } from "../types";
 
 // The clarify gate: a low-confidence cell stops the agent and asks, rather than
@@ -13,25 +15,26 @@ export function ClarifyModal({
   onSubmit: (value: string) => void;
   busy: boolean;
 }) {
+  const { t, lang } = useI18n();
   const [value, setValue] = useState("");
   return (
     <div className="modal-backdrop">
       <div className="modal clarify">
-        <h3>⏸ Quick check before we continue</h3>
-        <p className="clarify-q">{request.question}</p>
+        <h3>{t("clarify_title")}</h3>
+        <p className="clarify-q">{fmtClarify(request, lang)}</p>
         <div className="clarify-raw">
-          read as <code>{request.raw}</code> at <span className="muted">{request.locator}</span>
+          {t("clarify_read_as", { raw: request.raw, locator: request.locator })}
         </div>
         <input
           className="clarify-input"
           value={value}
           autoFocus
-          placeholder="correct value, e.g. 2"
+          placeholder={t("clarify_placeholder")}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && value && !busy && onSubmit(value)}
         />
         <button type="button" disabled={!value || busy} onClick={() => onSubmit(value)}>
-          Confirm &amp; continue
+          {t("clarify_confirm")}
         </button>
       </div>
     </div>

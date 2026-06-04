@@ -7,12 +7,15 @@ import { ClarifyModal } from "./components/ClarifyModal";
 import { CostMeter } from "./components/CostMeter";
 import { Findings } from "./components/Findings";
 import { GuardrailBanner } from "./components/GuardrailBanner";
+import { LangToggle } from "./components/LangToggle";
 import { ProofReceiptModal } from "./components/ProofReceiptModal";
 import { StatusBadge } from "./components/StatusBadge";
 import { Timeline } from "./components/Timeline";
+import { useI18n } from "./i18n/i18n";
 import type { AuditView, DemoBill, Receipt, TimelineEvent } from "./types";
 
 export function App() {
+  const { t } = useI18n();
   const [demo, setDemo] = useState<DemoBill | null>(null);
   const [threadId, setThreadId] = useState<string | null>(null);
   const [view, setView] = useState<AuditView | null>(null);
@@ -109,12 +112,13 @@ export function App() {
           <span className="brand-mark">◈</span>
           <div>
             <div className="brand-name">Provenant</div>
-            <div className="brand-tag">prove every number — the agent that refuses to bluff</div>
+            <div className="brand-tag">{t("brand_tag")}</div>
           </div>
         </div>
         <div className="header-right">
           {view && <StatusBadge status={view.status} />}
           {view && <CostMeter cost={view.cost} />}
+          <LangToggle />
         </div>
       </header>
 
@@ -127,7 +131,7 @@ export function App() {
           <BillPane
             casefile={view?.casefile ?? null}
             highlight={highlight}
-            providerName={view?.provider_name ?? "the provider"}
+            providerName={view?.provider_name ?? ""}
           />
           <div className="rail">
             {view && <GuardrailBanner events={view.guardrail_events} />}
@@ -143,12 +147,11 @@ export function App() {
             )}
             {view?.status === "completed" && (
               <div className="completed-banner">
-                ✓ Audit complete{view.dispatched ? " · dispute letter exported" : ""}. Every dollar
-                you saw is click-provable.
+                ✓ {view.dispatched ? t("completed_dispatched") : t("completed_banner")}
               </div>
             )}
             {view?.status === "dispute_declined" && (
-              <div className="declined-banner">Nothing was sent.</div>
+              <div className="declined-banner">{t("declined_banner")}</div>
             )}
           </div>
         </main>
@@ -166,27 +169,21 @@ export function App() {
 }
 
 function Landing({ demo, onStart }: { demo: DemoBill | null; onStart: () => void }) {
+  const { t } = useI18n();
+  const lineCount = (demo?.upload.lines as unknown[] | undefined)?.length ?? 0;
   return (
     <main className="landing">
-      <h1>This $4,200 bill feels wrong. Let’s prove it.</h1>
-      <p className="landing-sub">
-        Provenant re-derives every line from your documents and the billing rules, and shows each
-        figure as a <strong>click-to-verify Proof Receipt</strong>. The model is forbidden from
-        doing arithmetic — any number it can’t back is shown as “cannot verify”, never as fact.
-      </p>
+      <h1>{t("landing_title")}</h1>
+      <p className="landing-sub">{t("landing_sub")}</p>
       <ul className="landing-beats">
-        <li>⛔ A planted prompt-injection in the bill is blocked on screen</li>
-        <li>⚑ Duplicate & unbundling overcharges, each with a signed receipt</li>
-        <li>✓ Nothing is sent without your approval</li>
+        <li>⛔ {t("beat_injection")}</li>
+        <li>⚑ {t("beat_overcharge")}</li>
+        <li>✓ {t("beat_approval")}</li>
       </ul>
       <button type="button" className="cta" onClick={onStart} disabled={!demo}>
-        {demo ? "Audit the demo bill →" : "Loading…"}
+        {demo ? t("cta") : t("cta_loading")}
       </button>
-      {demo && (
-        <div className="landing-meta">
-          synthetic bill · {(demo.upload.lines as unknown[])?.length ?? 0} lines · PII-free
-        </div>
-      )}
+      {demo && <div className="landing-meta">{t("landing_meta", { n: lineCount })}</div>}
     </main>
   );
 }

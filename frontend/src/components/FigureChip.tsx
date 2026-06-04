@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/i18n";
 import type { Figure } from "../types";
 
 // The heart of the UX: a money figure is either a click-to-verify Proof Receipt
@@ -9,6 +10,7 @@ export function FigureChip({
   figure: Figure | null | undefined;
   onOpen?: (receiptId: string) => void;
 }) {
+  const { t } = useI18n();
   if (!figure) return null;
 
   if (figure.status === "verified") {
@@ -16,18 +18,18 @@ export function FigureChip({
       <button
         type="button"
         className="chip chip-verified"
-        title="Click to verify — open the Proof Receipt"
+        title={t("chip_verify_hint")}
         onClick={() => figure.receipt_id && onOpen?.(figure.receipt_id)}
       >
         <span className="chip-amount">{figure.display}</span>
-        <span className="chip-badge">✓ proof</span>
+        <span className="chip-badge">{t("chip_proof")}</span>
       </button>
     );
   }
 
   return (
-    <span className="chip chip-quarantined" title={figure.reason ?? "cannot verify"}>
-      cannot verify
+    <span className="chip chip-quarantined" title={figure.reason ?? t("chip_cannot_verify")}>
+      {t("chip_cannot_verify")}
     </span>
   );
 }

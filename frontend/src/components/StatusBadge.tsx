@@ -1,16 +1,7 @@
-const LABELS: Record<string, string> = {
-  created: "Starting",
-  auditing: "Auditing",
-  verifying: "Verifying",
-  drafting: "Drafting",
-  awaiting_clarification: "Needs your input",
-  awaiting_approval: "Awaiting approval",
-  completed: "Completed",
-  dispute_declined: "Declined",
-  halted_budget: "Budget halted",
-  failed: "Failed",
-};
+import { fmtStatus } from "../i18n/dict";
+import { useI18n } from "../i18n/i18n";
 
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`status-badge status-${status}`}>{LABELS[status] ?? status}</span>;
+  const { lang } = useI18n();
+  return <span className={`status-badge status-${status}`}>{fmtStatus(status, lang)}</span>;
 }

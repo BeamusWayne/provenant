@@ -1,11 +1,7 @@
+import { fmtFinding, fmtVerdict } from "../i18n/dict";
+import { useI18n } from "../i18n/i18n";
 import type { Finding } from "../types";
 import { FigureChip } from "./FigureChip";
-
-const VERDICT: Record<string, { label: string; cls: string }> = {
-  supported: { label: "proven", cls: "v-supported" },
-  needs_human: { label: "needs review", cls: "v-needs" },
-  quarantined: { label: "cannot verify", cls: "v-quar" },
-};
 
 export function FindingCard({
   finding,
@@ -16,7 +12,9 @@ export function FindingCard({
   onOpenReceipt: (receiptId: string) => void;
   onHover: (lineIds: string[]) => void;
 }) {
-  const verdict = finding.verdict ? VERDICT[finding.verdict] : null;
+  const { t, lang } = useI18n();
+  const verdict = fmtVerdict(finding.verdict, lang);
+  const { title, explanation } = fmtFinding(finding, lang);
   return (
     <div
       className="finding-card"
@@ -25,26 +23,26 @@ export function FindingCard({
     >
       <div className="finding-head">
         <span className={`severity sev-${finding.severity}`} />
-        <h4>{finding.title}</h4>
+        <h4>{title}</h4>
         {verdict && <span className={`verdict ${verdict.cls}`}>{verdict.label}</span>}
       </div>
-      <p className="finding-explain">{finding.explanation}</p>
+      <p className="finding-explain">{explanation}</p>
       <div className="finding-figures">
         {finding.claimed_value && (
           <div className="fig">
-            <label>billed</label>
+            <label>{t("fig_billed")}</label>
             <span className="billed">${finding.claimed_value}</span>
           </div>
         )}
         {finding.correct && (
           <div className="fig">
-            <label>correct</label>
+            <label>{t("fig_correct")}</label>
             <FigureChip figure={finding.correct} onOpen={onOpenReceipt} />
           </div>
         )}
         {finding.delta && (
           <div className="fig">
-            <label>overcharge</label>
+            <label>{t("fig_overcharge")}</label>
             <FigureChip figure={finding.delta} onOpen={onOpenReceipt} />
           </div>
         )}
