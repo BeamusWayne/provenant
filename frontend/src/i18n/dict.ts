@@ -249,10 +249,16 @@ export function fmtEvent(e: TimelineEvent, lang: Lang): string {
       return zh ? "数值已确认" : "Clarification resolved";
     case "audit/finding":
       return zh ? `发现：${fmtType(String(d.finding_type), "zh")}` : `Finding: ${fmtType(String(d.finding_type), "en")}`;
-    case "verify/ok":
-      return zh
+    case "verify/ok": {
+      const faith =
+        typeof d.faithfulness === "number"
+          ? ` · ${zh ? "忠实度" : "faithfulness"} ${Math.round(d.faithfulness * 100)}%`
+          : "";
+      const counts = zh
         ? `${d.supported ?? 0} 已证明 · ${d.needs_human ?? 0} 待复核 · ${d.quarantined ?? 0} 已隔离`
         : `${d.supported ?? 0} supported · ${d.needs_human ?? 0} need review · ${d.quarantined ?? 0} quarantined`;
+      return counts + faith;
+    }
     case "draft/ok":
       return zh ? "已起草争议信 —— 等待你的批准" : "Drafted dispute letter — awaiting your approval";
     case "approval/approved":
