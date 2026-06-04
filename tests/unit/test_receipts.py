@@ -89,6 +89,11 @@ def test_receiptbook_verify_all_and_is_valid(signer: ReceiptSigner, fixed_now: d
     assert book.is_valid("nonexistent") is False
 
 
+def test_empty_receiptbook_is_truthy(signer: ReceiptSigner) -> None:
+    # Mirror of the ledger guard: an empty book must not read as falsy.
+    assert bool(ReceiptBook(signer)) is True
+
+
 def test_receiptbook_detects_tampered_member(signer: ReceiptSigner, fixed_now: datetime) -> None:
     receipt = _make_receipt(signer, fixed_now)
     forged = receipt.model_copy(update={"output": Decimal("0.01")})

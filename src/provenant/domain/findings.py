@@ -107,10 +107,10 @@ class FindingsReport(BaseModel):
     total_overcharge_receipt_id: str | None = None
 
     def present(self, book: ReceiptBook) -> tuple[PresentedFinding, ...]:
-        return tuple(self._present_one(f, book) for f in self.findings)
+        return tuple(self.present_one(f, book) for f in self.findings)
 
     @staticmethod
-    def _present_one(f: Finding, book: ReceiptBook) -> PresentedFinding:
+    def present_one(f: Finding, book: ReceiptBook) -> PresentedFinding:
         return PresentedFinding(
             finding_id=f.finding_id,
             type=f.type,

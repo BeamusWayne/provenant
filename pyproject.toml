@@ -110,7 +110,14 @@ mypy_path = "src"
 packages = ["provenant"]
 
 [[tool.mypy.overrides]]
-module = ["rank_bm25.*", "litellm.*", "langfuse.*", "presidio_analyzer.*", "presidio_anonymizer.*"]
+module = [
+    "rank_bm25.*",
+    "litellm.*",
+    "langfuse.*",
+    "presidio_analyzer.*",
+    "presidio_anonymizer.*",
+    "opentelemetry.exporter.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

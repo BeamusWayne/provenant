@@ -73,6 +73,15 @@ def test_durable_reload_preserves_chain_and_keys(
     assert created is False
 
 
+def test_empty_ledger_is_truthy() -> None:
+    # Without __bool__, __len__ makes an empty ledger falsy and breaks
+    # `ledger or default` — a real footgun this guards against.
+    assert bool(AuditLedger()) is True
+    ledger = AuditLedger()
+    ledger.append("x", {"n": 1})
+    assert bool(ledger) is True
+
+
 def test_replay_rebuilds_intact_ledger(tick_clock: Callable[[], datetime]) -> None:
     source = AuditLedger(MemoryLedgerStore(), clock=tick_clock)
     source.append("a", {"n": 1})

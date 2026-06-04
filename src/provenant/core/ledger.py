@@ -160,6 +160,11 @@ class AuditLedger:
     def __len__(self) -> int:
         return len(self._entries)
 
+    def __bool__(self) -> bool:
+        # A ledger is always a truthy object; without this, an *empty* ledger is
+        # falsy via __len__, which silently breaks `ledger or default` patterns.
+        return True
+
     def entries(self) -> list[LedgerEntry]:
         return list(self._entries)
 

@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict
 
 from provenant.core.display_contract import VerifiedFigure
 from provenant.core.receipts import ReceiptBook
@@ -23,8 +23,9 @@ from provenant.llm.base import LLMClient, Message
 __all__ = ["DisputeLetter", "clarify_question", "draft_dispute_letter"]
 
 
-@dataclass(frozen=True, slots=True)
-class DisputeLetter:
+class DisputeLetter(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     subject: str
     body: str
     cited_receipt_ids: tuple[str, ...]

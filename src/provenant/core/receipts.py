@@ -226,6 +226,10 @@ class ReceiptBook:
     def __len__(self) -> int:
         return len(self._by_id)
 
+    def __bool__(self) -> bool:
+        # Always truthy; an empty book must not read as falsy via __len__.
+        return True
+
     def __iter__(self):  # type: ignore[no-untyped-def]
         return iter(self._by_id.values())
 
