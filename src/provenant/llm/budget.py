@@ -54,6 +54,13 @@ class SessionBudget:
         self.spent_usd += cost_usd
         self.calls += 1
 
+    def hydrate(self, snapshot: dict[str, str | int | float]) -> None:
+        """Restore prior spend from a saved snapshot so the meter is cumulative
+        across a resumed (post-interrupt, post-restart) session."""
+        self.spent_usd = Decimal(str(snapshot.get("spent_usd", "0")))
+        self.spent_tokens = int(snapshot.get("spent_tokens", 0))
+        self.calls = int(snapshot.get("calls", 0))
+
     def snapshot(self) -> dict[str, str | int | float]:
         """A JSON-friendly view for the cost meter."""
         return {

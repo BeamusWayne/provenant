@@ -21,6 +21,7 @@ The chaining logic is pure and storage-agnostic; persistence is a small protocol
 from __future__ import annotations
 
 import hashlib
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -152,6 +153,9 @@ class AuditLedger:
         self._keys: dict[str, LedgerEntry] = {
             e.idempotency_key: e for e in self._entries if e.idempotency_key is not None
         }
+        # The ledger is shared across concurrent audit sessions (FastAPI threadpool),
+        # so the check-then-append must be atomic.
+        self._lock = threading.RLock()
 
     @property
     def head_hash(self) -> str:
@@ -181,32 +185,33 @@ class AuditLedger:
         with ``created=False`` and writes nothing — the caller must treat this as
         "already done, do not repeat the effect".
         """
-        if idempotency_key is not None and idempotency_key in self._keys:
-            return self._keys[idempotency_key], False
+        with self._lock:
+            if idempotency_key is not None and idempotency_key in self._keys:
+                return self._keys[idempotency_key], False
 
-        timestamp = self._clock()
-        seq = len(self._entries)
-        prev_hash = self.head_hash
-        entry = LedgerEntry(
-            seq=seq,
-            prev_hash=prev_hash,
-            timestamp=timestamp,
-            event_type=event_type,
-            idempotency_key=idempotency_key,
-            payload=payload,
-            entry_hash=_hash_entry(
-                prev_hash=prev_hash,
+            timestamp = self._clock()
+            seq = len(self._entries)
+            prev_hash = self.head_hash
+            entry = LedgerEntry(
                 seq=seq,
+                prev_hash=prev_hash,
                 timestamp=timestamp,
                 event_type=event_type,
                 idempotency_key=idempotency_key,
                 payload=payload,
-            ),
-        )
-        self._store.append(entry)
-        self._entries.append(entry)
-        if idempotency_key is not None:
-            self._keys[idempotency_key] = entry
+                entry_hash=_hash_entry(
+                    prev_hash=prev_hash,
+                    seq=seq,
+                    timestamp=timestamp,
+                    event_type=event_type,
+                    idempotency_key=idempotency_key,
+                    payload=payload,
+                ),
+            )
+            self._store.append(entry)
+            self._entries.append(entry)
+            if idempotency_key is not None:
+                self._keys[idempotency_key] = entry
         return entry, True
 
     def seen(self, idempotency_key: str) -> bool:
