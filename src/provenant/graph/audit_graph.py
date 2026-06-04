@@ -96,7 +96,7 @@ class AuditGraph:
             raise ValueError("this run is awaiting an approval decision")
         verb = "approved" if approved else "declined"
         return state.model_copy(update={"approved": approved, "pending": None}).with_event(
-            "approval", verb, f"You {verb} sending the dispute letter"
+            "approval", verb, f"You {verb} exporting the dispute letter"
         )
 
     def _run(self, state: AuditState) -> AuditState:

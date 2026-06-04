@@ -15,8 +15,8 @@ export function ApprovalGate({
   const { t } = useI18n();
   return (
     <div className="modal-backdrop">
-      <div className="modal approval">
-        <h3>{t("approval_title")}</h3>
+      <div className="modal approval" role="dialog" aria-modal="true" aria-labelledby="approval-title">
+        <h3 id="approval-title">{t("approval_title")}</h3>
         {letter ? (
           <>
             <div className="letter">

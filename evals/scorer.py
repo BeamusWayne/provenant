@@ -186,8 +186,8 @@ def run_bench(tolerance: Decimal = Decimal("0.005")) -> BenchReport:
 def format_markdown(report: BenchReport) -> str:
     """Render the bench as a markdown leaderboard table for RESULTS.md."""
     rows = [
-        "| Case | Injected | Detected | FP | Expected | Detected | Exact | Receipts |",
-        "|------|---------:|---------:|---:|---------:|---------:|:-----:|:--------:|",
+        "| Case | Injected | Found | FP | Expected $ | Detected $ | Exact | Receipts |",
+        "|------|---------:|------:|---:|-----------:|-----------:|:-----:|:--------:|",
     ]
     for c in report.cases:
         rows.append(

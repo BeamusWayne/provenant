@@ -27,6 +27,7 @@ export interface Finding {
   explanation: string;
   line_ids: string[];
   claimed_value: string | null;
+  claimed_span_id: string | null;
   correct: Figure | null;
   delta: Figure | null;
   citation: Citation | null;

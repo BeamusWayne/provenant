@@ -1,7 +1,8 @@
 """MCP server — Provenant's audit tools as reusable, permissioned context.
 
-Exposes four tools so another agent (Claude, ChatGPT, …) can use Provenant as a
-*verifiable* context source rather than re-deriving numbers itself:
+Exposes four context tools plus a full-pipeline ``audit_bill`` (five in total) so
+another agent (Claude, ChatGPT, …) can use Provenant as a *verifiable* context
+source rather than re-deriving numbers itself:
 
 * ``extract_lineitems`` — parse an uploaded bill into typed line items.
 * ``fetch_rule`` — retrieve relevant, cited billing rules.

@@ -31,7 +31,12 @@ export function FindingCard({
         {finding.claimed_value && (
           <div className="fig">
             <label>{t("fig_billed")}</label>
-            <span className="billed">${finding.claimed_value}</span>
+            <span
+              className="billed"
+              title={finding.claimed_span_id ? `source: ${finding.claimed_span_id}` : undefined}
+            >
+              ${finding.claimed_value}
+            </span>
           </div>
         )}
         {finding.correct && (

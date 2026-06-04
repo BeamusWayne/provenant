@@ -19,8 +19,8 @@ export const UI: Record<string, Pair> = {
 
   // landing
   landing_title: {
-    en: "This $4,200 bill feels wrong. Let’s prove it.",
-    zh: "这张 $4,200 的账单感觉不对劲。我们来证明它。",
+    en: "This bill feels wrong. Let’s prove it.",
+    zh: "这张账单感觉不对劲。我们来证明它。",
   },
   landing_sub: {
     en: "Provenant re-derives every line from your documents and the billing rules, and shows each figure as a click-to-verify Proof Receipt. The model is forbidden from doing arithmetic — any number it can’t back is shown as “cannot verify”, never as fact.",
@@ -105,10 +105,6 @@ export const UI: Record<string, Pair> = {
 
   // clarify gate
   clarify_title: { en: "⏸ Quick check before we continue", zh: "⏸ 继续前的快速确认" },
-  clarify_q: {
-    en: "A value could not be read with confidence. What is the correct value?",
-    zh: "有一个数值无法被可靠识别。它的正确值是多少？",
-  },
   clarify_read_as: { en: "read as {raw} at {locator}", zh: "在 {locator} 处被识别为 {raw}" },
   clarify_placeholder: { en: "correct value, e.g. 2", zh: "正确值，例如 2" },
   clarify_confirm: { en: "Confirm & continue", zh: "确认并继续" },
@@ -127,6 +123,16 @@ export const UI: Record<string, Pair> = {
     zh: "Provenant 绝不替你发送 —— 批准只是把信导出，供你自己发送。",
   },
   letter_note: { en: "The letter is kept in the bill’s language.", zh: "信件保留账单原文语言。" },
+
+  // accessibility
+  a11y_lang: { en: "Language", zh: "语言" },
+
+  // errors (localized; raw detail goes to the console, not the UI)
+  err_load: { en: "Couldn’t load the demo bill.", zh: "无法加载演示账单。" },
+  err_start: { en: "Couldn’t start the audit.", zh: "无法启动审计。" },
+  err_action: { en: "That action failed. Please try again.", zh: "操作失败，请重试。" },
+  err_receipt: { en: "Couldn’t load that receipt.", zh: "无法加载该收据。" },
+  err_stream: { en: "Live updates were interrupted.", zh: "实时更新中断了。" },
 };
 
 export function t(lang: Lang, key: string, params?: Record<string, string | number>): string {
@@ -201,7 +207,7 @@ export function fmtFinding(f: Finding, lang: Lang): { title: string; explanation
       case "total_mismatch":
         return { title: "Bill total ≠ sum of its lines", explanation: `The bill totals ${claimed}, but its lines re-add to ${correct}.` };
       default:
-        return { title: fmtType(f.type, lang), explanation: "" };
+        return { title: f.title || fmtType(f.type, lang), explanation: f.explanation ?? "" };
     }
   }
   switch (f.type) {

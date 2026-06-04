@@ -24,11 +24,18 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [highlight, setHighlight] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const disposer = useRef<(() => void) | null>(null);
+  const retries = useRef(0);
+  const seen = useRef(0); // timeline events received so far (for reconnect cursor)
 
   useEffect(() => {
-    getDemoBill().then(setDemo).catch((e) => setError(String(e)));
+    getDemoBill()
+      .then(setDemo)
+      .catch((e) => {
+        console.error(e);
+        setErrorKey("err_load");
+      });
     return () => disposer.current?.();
   }, []);
 
@@ -36,26 +43,44 @@ export function App() {
     disposer.current?.();
     setStreaming(true);
     disposer.current = streamAudit(tid, fromSeq, {
-      onTimeline: (e) => setTimeline((prev) => [...prev, e]),
+      onTimeline: (e) => {
+        seen.current += 1;
+        setTimeline((prev) => [...prev, e]);
+      },
       onState: setView,
-      onDone: () => setStreaming(false),
-      onError: (m) => {
-        setError(m);
+      onDone: () => {
+        retries.current = 0;
         setStreaming(false);
+      },
+      onError: () => {
+        // A transient drop: reconnect from where we left off a couple of times
+        // before surfacing a localized error. The run is durable, so replaying
+        // from `seen` only animates the newly appended events.
+        if (retries.current < 2) {
+          retries.current += 1;
+          window.setTimeout(() => openStream(tid, seen.current), 600);
+        } else {
+          retries.current = 0;
+          setErrorKey("err_stream");
+          setStreaming(false);
+        }
       },
     });
   }, []);
 
   const start = useCallback(async () => {
-    setError(null);
+    setErrorKey(null);
     setView(null);
     setTimeline([]);
+    seen.current = 0;
+    retries.current = 0;
     try {
       const res = await startAudit({ use_demo: true });
       setThreadId(res.thread_id);
       openStream(res.thread_id, 0);
     } catch (e) {
-      setError(String(e));
+      console.error(e);
+      setErrorKey("err_start");
     }
   }, [openStream]);
 
@@ -65,14 +90,15 @@ export function App() {
       setBusy(true);
       try {
         await clarify(threadId, value);
-        openStream(threadId, timeline.length);
+        openStream(threadId, seen.current);
       } catch (e) {
-        setError(String(e));
+        console.error(e);
+        setErrorKey("err_action");
       } finally {
         setBusy(false);
       }
     },
-    [threadId, timeline.length, openStream],
+    [threadId, openStream],
   );
 
   const onApprove = useCallback(
@@ -81,14 +107,15 @@ export function App() {
       setBusy(true);
       try {
         await approve(threadId, approved);
-        openStream(threadId, timeline.length);
+        openStream(threadId, seen.current);
       } catch (e) {
-        setError(String(e));
+        console.error(e);
+        setErrorKey("err_action");
       } finally {
         setBusy(false);
       }
     },
-    [threadId, timeline.length, openStream],
+    [threadId, openStream],
   );
 
   const openReceipt = useCallback(
@@ -97,7 +124,8 @@ export function App() {
       try {
         setReceipt(await getReceipt(threadId, id));
       } catch (e) {
-        setError(String(e));
+        console.error(e);
+        setErrorKey("err_receipt");
       }
     },
     [threadId],
@@ -122,7 +150,7 @@ export function App() {
         </div>
       </header>
 
-      {error && <div className="error-bar">⚠ {error}</div>}
+      {errorKey && <div className="error-bar">⚠ {t(errorKey)}</div>}
 
       {!threadId ? (
         <Landing demo={demo} onStart={start} />

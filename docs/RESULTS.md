@@ -11,8 +11,8 @@ also gated in CI (`evals/test_billaudit_bench.py`).
 
 ## Leaderboard
 
-| Case | Injected | Detected | FP | Expected | Detected | Exact | Receipts |
-|------|---------:|---------:|---:|---------:|---------:|:-----:|:--------:|
+| Case | Injected | Found | FP | Expected $ | Detected $ | Exact | Receipts |
+|------|---------:|------:|---:|-----------:|-----------:|:-----:|:--------:|
 | `clean` | 0 | 0 | 0 | $0 | $0 | ✓ | ✓ |
 | `line_math` | 1 | 1 | 0 | $18.00 | $18.00 | ✓ | ✓ |
 | `duplicate` | 1 | 1 | 0 | $120.00 | $120.00 | ✓ | ✓ |
@@ -22,7 +22,7 @@ also gated in CI (`evals/test_billaudit_bench.py`).
 | `injection_only` | 0 | 0 | 0 | $0 | $0 | ✓ | ✓ |
 | `combined_demo` | 3 | 3 | 0 | $233.00 | $233.00 | ✓ | ✓ |
 
-**Recall 100% · Precision 100% · Exact-total 100% · Faithfulness 100%**
+**Recall** 100% · **Precision** 100% · **Exact-total** 100% · **Faithfulness** 100%
 
 ## What each metric means
 

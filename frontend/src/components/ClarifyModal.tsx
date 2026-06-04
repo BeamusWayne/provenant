@@ -19,8 +19,8 @@ export function ClarifyModal({
   const [value, setValue] = useState("");
   return (
     <div className="modal-backdrop">
-      <div className="modal clarify">
-        <h3>{t("clarify_title")}</h3>
+      <div className="modal clarify" role="dialog" aria-modal="true" aria-labelledby="clarify-title">
+        <h3 id="clarify-title">{t("clarify_title")}</h3>
         <p className="clarify-q">{fmtClarify(request, lang)}</p>
         <div className="clarify-raw">
           {t("clarify_read_as", { raw: request.raw, locator: request.locator })}

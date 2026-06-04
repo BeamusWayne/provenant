@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import { useI18n } from "../i18n/i18n";
 import type { Receipt } from "../types";
 
@@ -5,11 +7,24 @@ import type { Receipt } from "../types";
 // deterministic formula, and the signed hash proving the math was *run*.
 export function ProofReceiptModal({ receipt, onClose }: { receipt: Receipt; onClose: () => void }) {
   const { t } = useI18n();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal proof-card" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal proof-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="proof-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <header className="proof-header">
-          <h3>{t("proof_title")}</h3>
+          <h3 id="proof-title">{t("proof_title")}</h3>
           <span className={receipt.verified ? "verified-badge" : "broken-badge"}>
             {receipt.verified ? t("proof_valid") : t("proof_invalid")}
           </span>

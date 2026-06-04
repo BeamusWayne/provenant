@@ -74,7 +74,7 @@ class SessionBudget:
         """A JSON-friendly view for the cost meter."""
         return {
             "spent_usd": str(self.spent_usd.quantize(Decimal("0.0001"))),
-            "max_cost_usd": str(self.max_cost_usd),
+            "max_cost_usd": str(self.max_cost_usd.quantize(Decimal("0.01"))),
             "spent_tokens": self.spent_tokens,
             "max_tokens": self.max_tokens,
             "calls": self.calls,

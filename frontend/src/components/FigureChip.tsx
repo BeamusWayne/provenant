@@ -13,13 +13,16 @@ export function FigureChip({
   const { t } = useI18n();
   if (!figure) return null;
 
-  if (figure.status === "verified") {
+  // Defensive: a 'verified' figure without a receipt id cannot be proven, so it
+  // falls through to the quarantine chip rather than rendering as a proof.
+  if (figure.status === "verified" && figure.receipt_id) {
+    const receiptId = figure.receipt_id;
     return (
       <button
         type="button"
         className="chip chip-verified"
         title={t("chip_verify_hint")}
-        onClick={() => figure.receipt_id && onOpen?.(figure.receipt_id)}
+        onClick={() => onOpen?.(receiptId)}
       >
         <span className="chip-amount">{figure.display}</span>
         <span className="chip-badge">{t("chip_proof")}</span>
