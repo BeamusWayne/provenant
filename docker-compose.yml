@@ -1,0 +1,45 @@
+name: provenant
+
+# `docker compose up --build` brings up the whole product offline: the API
+# (replay LLM, SQLite, local retriever, console observability — no API key) and
+# the cockpit at http://localhost:5173. Point PROVENANT_LLM__MODEL at a real
+# model (and supply its key) to use a live LLM. The `full` profile adds Qdrant.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PROVENANT_LLM__MODEL: ${PROVENANT_LLM__MODEL:-replay}
+      PROVENANT_LLM__SESSION_BUDGET_USD: ${PROVENANT_LLM__SESSION_BUDGET_USD:-0.50}
+      PROVENANT_RETRIEVAL__BACKEND: ${PROVENANT_RETRIEVAL__BACKEND:-local}
+      PROVENANT_API__CORS_ORIGINS: http://localhost:5173
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - provenant-data:/app/data/runtime
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    profiles: ["full"]
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+volumes:
+  provenant-data:
+  qdrant-data:
